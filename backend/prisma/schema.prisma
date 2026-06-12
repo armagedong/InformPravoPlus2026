@@ -1,0 +1,228 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  OPERATOR
+}
+
+enum DistributionType {
+  MAIN
+  ADDON
+}
+
+enum SystemKind {
+  BUHGALTER
+  YURIST
+  BUDGET
+  UNIVERSAL
+  ZDRAVOHRANENIE
+}
+
+enum SystemClassification {
+  OPTIMAL
+  BAZOVYJ
+  PROF_OPTIMAL
+}
+
+enum RequestStatus {
+  NEW
+  SCHEDULED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum BookingStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum RequestDinKind {
+  MAIN
+  ADDON
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  managedRequests  Request[]     @relation("ManagerRequests")
+  operatedRequests Request[]     @relation("OperatorRequests")
+  chatMessages     ChatMessage[]
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  authorId  String
+  text      String
+  createdAt DateTime @default(now())
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+}
+
+model Addon {
+  id                   String   @id @default(uuid())
+  code                 String   @unique
+  title                String
+  description          String?
+  requiresDistribution Boolean  @default(false)
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  requests RequestAddon[]
+}
+
+model Distribution {
+  id             String                @id @default(uuid())
+  code           BigInt                @unique
+  type           DistributionType
+  addonGroupId   String?
+  systemKind     SystemKind?
+  classification SystemClassification?
+  isActive       Boolean               @default(true)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  bookings       DistributionBooking[]
+  addonGroup     AddonGroup?            @relation(fields: [addonGroupId], references: [id], onDelete: SetNull)
+  dinAssignments RequestDinAssignment[]
+}
+
+model MainSystem {
+  id             String                @id @default(uuid())
+  code           String                @unique
+  title          String
+  isActive       Boolean               @default(true)
+  systemKind     SystemKind?
+  classification SystemClassification?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@index([isActive])
+}
+
+model AddonGroup {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  addonSystems  AddonSystem[]
+  distributions Distribution[]
+}
+
+model AddonSystem {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  title     String
+  groupId   String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  group AddonGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, isActive])
+}
+
+model Request {
+  id                   String               @id @default(uuid())
+  managerId            String
+  operatorId           String?
+  orgName              String
+  federalRegNumber     String
+  clientEmail          String
+  installDate          DateTime
+  systemKind           SystemKind
+  systemClassification SystemClassification
+  mainSystemCode       String?
+  addonSystemCodes     String[]             @default([])
+  status               RequestStatus        @default(NEW)
+  comment              String?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  manager  User  @relation("ManagerRequests", fields: [managerId], references: [id], onDelete: Restrict)
+  operator User? @relation("OperatorRequests", fields: [operatorId], references: [id], onDelete: SetNull)
+
+  bookings       DistributionBooking[]
+  addons         RequestAddon[]
+  dinAssignments RequestDinAssignment[]
+
+  @@index([managerId, installDate])
+  @@index([operatorId, installDate])
+  @@index([status, installDate])
+}
+
+model RequestAddon {
+  id        String   @id @default(uuid())
+  requestId String
+  addonId   String
+  createdAt DateTime @default(now())
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  addon   Addon   @relation(fields: [addonId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, addonId])
+  @@index([requestId])
+  @@index([addonId])
+}
+
+model DistributionBooking {
+  id             String        @id @default(uuid())
+  distributionId String
+  requestId      String
+  startAt        DateTime
+  endAt          DateTime
+  status         BookingStatus @default(ACTIVE)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  distribution Distribution @relation(fields: [distributionId], references: [id], onDelete: Restrict)
+  request      Request      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([distributionId, startAt, endAt])
+  @@index([requestId])
+  @@index([status, endAt])
+  @@index([endAt])
+}
+
+model RequestDinAssignment {
+  id             String         @id @default(uuid())
+  requestId      String
+  kind           RequestDinKind
+  systemCode     String
+  distributionId String
+  createdAt      DateTime       @default(now())
+
+  request      Request      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  distribution Distribution @relation(fields: [distributionId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, kind, systemCode])
+  @@unique([requestId, distributionId])
+  @@index([requestId, kind])
+}

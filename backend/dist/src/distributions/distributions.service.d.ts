@@ -20,6 +20,21 @@ export declare class DistributionsService {
         systemKind: import("@prisma/client").$Enums.SystemKind | null;
         classification: import("@prisma/client").$Enums.SystemClassification | null;
     }>[]>;
+    create(input: {
+        code: string;
+        type: DistributionType;
+        isActive?: boolean;
+    }): Promise<WithNumberCode<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        code: bigint;
+        type: import("@prisma/client").$Enums.DistributionType;
+        addonGroupId: string | null;
+        systemKind: import("@prisma/client").$Enums.SystemKind | null;
+        classification: import("@prisma/client").$Enums.SystemClassification | null;
+    }>>;
     bulkCreate(input: {
         fromCode: string;
         toCode: string;

@@ -12,7 +12,7 @@ type LoginFormValues = {
 function roleDefaultRoute(role: UserRole): string {
   if (role === 'ADMIN') return '/admin/users';
   if (role === 'MANAGER') return '/manager/requests';
-  return '/operator/today';
+  return '/operator';
 }
 
 export function LoginPage() {
@@ -41,40 +41,29 @@ export function LoginPage() {
   };
 
   return (
-    <Form layout="vertical" size="large" onFinish={onFinish}>
+    <Form layout="vertical" className="login-form" onFinish={onFinish}>
       {error && (
-        <Alert
-          type="error"
-          message={error}
-          style={{ marginBottom: 16 }}
-          showIcon
-        />
+        <Alert type="error" message={error} className="login-form__alert" showIcon />
       )}
       <Form.Item
         label="Email"
         name="email"
         rules={[{ required: true, message: 'Введите email' }]}
       >
-        <Input type="email" autoComplete="username" />
+        <Input type="email" autoComplete="username" placeholder="name@company.ru" />
       </Form.Item>
       <Form.Item
         label="Пароль"
         name="password"
         rules={[{ required: true, message: 'Введите пароль' }]}
       >
-        <Input.Password autoComplete="current-password" />
+        <Input.Password autoComplete="current-password" placeholder="••••••••" />
       </Form.Item>
-      <Form.Item>
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={submitting}
-        >
+      <Form.Item className="login-form__submit">
+        <Button type="primary" htmlType="submit" block loading={submitting}>
           Войти
         </Button>
       </Form.Item>
     </Form>
   );
 }
-

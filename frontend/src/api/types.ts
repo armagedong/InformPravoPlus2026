@@ -82,6 +82,8 @@ export interface MainSystem {
   code: string;
   title: string;
   isActive: boolean;
+  systemKind?: SystemKind | null;
+  classification?: SystemClassification | null;
 }
 
 export interface AddonGroup {

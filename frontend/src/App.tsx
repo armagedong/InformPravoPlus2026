@@ -13,6 +13,7 @@ import { CreateRequestPage } from './pages/manager/CreateRequestPage.tsx';
 import { DistributionsStatusPage } from './pages/manager/DistributionsStatusPage.tsx';
 import { ManagerStatisticsPage } from './pages/manager/ManagerStatisticsPage.tsx';
 import { TodayRequestsPage } from './pages/operator/TodayRequestsPage.tsx';
+import { OperatorDashboardPage } from './pages/operator/OperatorDashboardPage.tsx';
 import { StaffChatPage } from './pages/chat/StaffChatPage.tsx';
 
 function App() {
@@ -53,7 +54,7 @@ function App() {
               ) : user.role === 'MANAGER' ? (
                 <Navigate to="/manager/requests" replace />
               ) : (
-                <Navigate to="/operator/today" replace />
+                <Navigate to="/operator" replace />
               )
             ) : (
               <Navigate to="/login" replace />
@@ -76,6 +77,7 @@ function App() {
         </Route>
 
         <Route path="operator">
+          <Route index element={<OperatorDashboardPage />} />
           <Route path="today" element={<TodayRequestsPage />} />
         </Route>
 

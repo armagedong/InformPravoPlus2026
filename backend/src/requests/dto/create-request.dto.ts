@@ -26,16 +26,17 @@ export class CreateRequestDto {
   @IsDateString()
   installDate!: string;
 
-  @IsEnum(SystemKind)
-  systemKind!: SystemKind;
-
-  @IsEnum(SystemClassification)
-  systemClassification!: SystemClassification;
-
-  @IsOptional()
   @IsString()
   @MaxLength(32)
-  mainSystemCode?: string;
+  mainSystemCode!: string;
+
+  @IsOptional()
+  @IsEnum(SystemKind)
+  systemKind?: SystemKind;
+
+  @IsOptional()
+  @IsEnum(SystemClassification)
+  systemClassification?: SystemClassification;
 
   @IsOptional()
   @IsArray()

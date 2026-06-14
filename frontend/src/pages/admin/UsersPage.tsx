@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react';
 import {
   Button,
+  Col,
   Form,
   Input,
+  Row,
   Select,
   Space,
+  Switch,
   Table,
   Tag,
+  Typography,
   message,
-  Switch,
   Popconfirm,
 } from 'antd';
+import { DeleteOutlined, ReloadOutlined, UserAddOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { api } from '../../api/client';
 import type { UserRole } from '../../api/types';
 import { PageCard } from '../../components/ui/PageCard';
+import { roleLabel } from '../../utils/roleLabels';
 
 type UserRow = {
   id: string;
@@ -58,11 +63,11 @@ export function UsersPage() {
     setCreating(true);
     try {
       await api.post('/users', values);
-      message.success('Пользователь создан');
+      message.success('Пользователь добавлен');
       form.resetFields();
       void loadUsers();
     } catch {
-      message.error('Ошибка при создании пользователя');
+      message.error('Не удалось создать пользователя');
     } finally {
       setCreating(false);
     }
@@ -70,85 +75,84 @@ export function UsersPage() {
 
   const columns: ColumnsType<UserRow> = [
     {
-      title: 'Email',
-      dataIndex: 'email',
-      key: 'email',
-    },
-    {
-      title: 'ФИО',
-      dataIndex: 'fullName',
-      key: 'fullName',
+      title: 'Сотрудник',
+      key: 'person',
+      render: (_, row) => (
+        <div>
+          <Typography.Text strong>{row.fullName}</Typography.Text>
+          <div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {row.email}
+            </Typography.Text>
+          </div>
+        </div>
+      ),
     },
     {
       title: 'Роль',
       dataIndex: 'role',
       key: 'role',
-      render: (role: UserRole, row) => {
-        const color =
-          role === 'ADMIN' ? 'red' : role === 'MANAGER' ? 'blue' : 'green';
-        const label =
-          role === 'ADMIN' ? 'Админ' : role === 'MANAGER' ? 'Менеджер' : 'Оператор';
-        return (
-          <Space>
-            <Tag color={color}>{label}</Tag>
-            <Select<UserRole>
-              size="small"
-              value={role}
-              style={{ width: 140 }}
-              disabled={savingId === row.id}
-              onChange={async (next) => {
-                setSavingId(row.id);
-                try {
-                  await api.patch(`/users/${row.id}/role`, { role: next });
-                  message.success('Роль обновлена');
-                  await loadUsers();
-                } catch {
-                  message.error('Не удалось сменить роль');
-                } finally {
-                  setSavingId(null);
-                }
-              }}
-              options={[
-                { value: 'ADMIN', label: 'Админ' },
-                { value: 'MANAGER', label: 'Менеджер' },
-                { value: 'OPERATOR', label: 'Оператор' },
-              ]}
-            />
-          </Space>
-        );
-      },
+      width: 180,
+      render: (role: UserRole, row) => (
+        <Select<UserRole>
+          value={role}
+          style={{ width: '100%' }}
+          disabled={savingId === row.id}
+          onChange={async (next) => {
+            setSavingId(row.id);
+            try {
+              await api.patch(`/users/${row.id}/role`, { role: next });
+              message.success('Роль изменена');
+              await loadUsers();
+            } catch {
+              message.error('Не удалось сменить роль');
+            } finally {
+              setSavingId(null);
+            }
+          }}
+          options={[
+            { value: 'ADMIN', label: roleLabel('ADMIN') },
+            { value: 'MANAGER', label: roleLabel('MANAGER') },
+            { value: 'OPERATOR', label: roleLabel('OPERATOR') },
+          ]}
+        />
+      ),
     },
     {
-      title: 'Статус',
-      dataIndex: 'isActive',
-      key: 'isActive',
-      render: (isActive: boolean, row) => (
-        <Space>
-          <Tag color={isActive ? 'green' : 'default'}>
-            {isActive ? 'Активен' : 'Заблокирован'}
-          </Tag>
+      title: 'Доступ',
+      key: 'access',
+      width: 140,
+      render: (_, row) => (
+        <Space direction="vertical" size={4}>
           <Switch
-            checked={isActive}
+            checked={row.isActive}
             disabled={savingId === row.id}
+            checkedChildren="Вкл"
+            unCheckedChildren="Выкл"
             onChange={async (checked) => {
               setSavingId(row.id);
               try {
                 await api.patch(`/users/${row.id}/active`, { isActive: checked });
-                message.success('Статус обновлён');
+                message.success(checked ? 'Доступ открыт' : 'Доступ закрыт');
                 await loadUsers();
               } catch {
-                message.error('Не удалось изменить статус');
+                message.error('Не удалось изменить доступ');
               } finally {
                 setSavingId(null);
               }
             }}
           />
+          <Tag color={row.isActive ? 'green' : 'default'} style={{ margin: 0 }}>
+            {row.isActive ? 'Активен' : 'Заблокирован'}
+          </Tag>
         </Space>
       ),
     },
     {
-      title: 'Удалить',
-      key: 'delete',
+      title: '',
+      key: 'actions',
+      width: 56,
+      align: 'center',
       render: (_, row) => (
         <Popconfirm
           title="Удалить пользователя?"
@@ -158,84 +162,100 @@ export function UsersPage() {
             setSavingId(row.id);
             try {
               await api.delete(`/users/${row.id}`);
-              message.success('Пользователь удалён');
+              message.success('Удалён');
               await loadUsers();
             } catch {
-              message.error('Не удалось удалить (возможно, пользователь связан с заявками)');
+              message.error('Нельзя удалить — есть связанные заявки');
             } finally {
               setSavingId(null);
             }
           }}
         >
-          <Button danger size="small" disabled={savingId === row.id}>
-            Удалить
-          </Button>
+          <Button
+            type="text"
+            danger
+            icon={<DeleteOutlined />}
+            disabled={savingId === row.id}
+          />
         </Popconfirm>
       ),
     },
   ];
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <PageCard title="Новый пользователь">
-      <Form
-        form={form}
-        layout="inline"
-        onFinish={handleCreate}
-        style={{ rowGap: 12 }}
-      >
-        <Form.Item
-          label="Email"
-          name="email"
-          rules={[{ required: true, message: 'Введите email' }]}
-        >
-          <Input type="email" />
-        </Form.Item>
-        <Form.Item
-          label="ФИО"
-          name="fullName"
-          rules={[{ required: true, message: 'Введите ФИО' }]}
-        >
-          <Input />
-        </Form.Item>
-        <Form.Item
-          label="Роль"
-          name="role"
-          rules={[{ required: true, message: 'Выберите роль' }]}
-        >
-          <Select<UserRole>
-            style={{ width: 140 }}
-            options={[
-              { value: 'ADMIN', label: 'Админ' },
-              { value: 'MANAGER', label: 'Менеджер' },
-              { value: 'OPERATOR', label: 'Оператор' },
-            ]}
-          />
-        </Form.Item>
-        <Form.Item
-          label="Пароль"
-          name="password"
-          rules={[{ required: true, message: 'Введите пароль' }]}
-        >
-          <Input.Password />
-        </Form.Item>
-        <Form.Item>
-          <Button type="primary" htmlType="submit" loading={creating}>
-            Создать
-          </Button>
-        </Form.Item>
-      </Form>
-      </PageCard>
+    <Row gutter={[20, 20]}>
+      <Col xs={24} lg={7}>
+        <PageCard title="Новый сотрудник">
+          <Form form={form} layout="vertical" onFinish={handleCreate}>
+            <Form.Item
+              label="ФИО"
+              name="fullName"
+              rules={[{ required: true, message: 'Укажите ФИО' }]}
+            >
+              <Input placeholder="Иванов Иван" />
+            </Form.Item>
+            <Form.Item
+              label="Email"
+              name="email"
+              rules={[
+                { required: true, message: 'Укажите email' },
+                { type: 'email', message: 'Некорректный email' },
+              ]}
+            >
+              <Input placeholder="user@company.ru" />
+            </Form.Item>
+            <Form.Item
+              label="Роль"
+              name="role"
+              initialValue="MANAGER"
+              rules={[{ required: true }]}
+            >
+              <Select
+                options={[
+                  { value: 'ADMIN', label: roleLabel('ADMIN') },
+                  { value: 'MANAGER', label: roleLabel('MANAGER') },
+                  { value: 'OPERATOR', label: roleLabel('OPERATOR') },
+                ]}
+              />
+            </Form.Item>
+            <Form.Item
+              label="Пароль"
+              name="password"
+              rules={[{ required: true, message: 'Задайте пароль' }]}
+            >
+              <Input.Password placeholder="Минимум 6 символов" />
+            </Form.Item>
+            <Button
+              type="primary"
+              htmlType="submit"
+              block
+              icon={<UserAddOutlined />}
+              loading={creating}
+            >
+              Добавить
+            </Button>
+          </Form>
+        </PageCard>
+      </Col>
 
-      <PageCard title="Список пользователей">
-      <Table<UserRow>
-        rowKey="id"
-        columns={columns}
-        dataSource={users}
-        loading={loading}
-      />
-      </PageCard>
-    </Space>
+      <Col xs={24} lg={17}>
+        <PageCard
+          title="Сотрудники"
+          extra={
+            <Button icon={<ReloadOutlined />} onClick={() => void loadUsers()}>
+              Обновить
+            </Button>
+          }
+        >
+          <Table<UserRow>
+            rowKey="id"
+            columns={columns}
+            dataSource={users}
+            loading={loading}
+            pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          />
+        </PageCard>
+      </Col>
+    </Row>
   );
 }
-

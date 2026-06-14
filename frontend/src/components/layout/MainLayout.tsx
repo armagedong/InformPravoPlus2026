@@ -4,8 +4,6 @@ import {
 
   Menu,
 
-  Typography,
-
   Button,
 
   Space,
@@ -52,6 +50,8 @@ import { PageHeader } from '../ui/PageHeader';
 
 import { roleLabel } from '../../utils/roleLabels';
 
+import { AppLogo } from '../brand/AppLogo';
+
 
 
 const { Header, Sider, Content } = Layout;
@@ -75,6 +75,8 @@ type MenuKey =
   | 'manager-dists'
 
   | 'manager-stats'
+
+  | 'operator-dashboard'
 
   | 'operator-today'
 
@@ -216,6 +218,16 @@ export function MainLayout() {
 
           {
 
+            key: 'operator-dashboard' as MenuKey,
+
+            icon: <DashboardOutlined />,
+
+            label: <Link to="/operator">Дашборд</Link>,
+
+          },
+
+          {
+
             key: 'operator-today' as MenuKey,
 
             icon: <CalendarOutlined />,
@@ -274,6 +286,8 @@ export function MainLayout() {
 
       if (location.pathname.startsWith('/operator/today')) return 'operator-today';
 
+      if (location.pathname.startsWith('/operator')) return 'operator-dashboard';
+
     }
 
     return undefined;
@@ -310,9 +324,7 @@ export function MainLayout() {
 
         <div className="app-sider__brand">
 
-          <span className="app-sider__logo">ИнформПраво+</span>
-
-          <span className="app-sider__tagline">Внутренняя система заявок</span>
+          <AppLogo size={40} variant="light" />
 
         </div>
 
@@ -332,13 +344,7 @@ export function MainLayout() {
 
       <Layout>
 
-        <Header className="app-header">
-
-          <Typography.Text className="app-header__title">
-
-            ООО «ИнформПравоПлюс»
-
-          </Typography.Text>
+        <Header className="app-header app-header--user-only">
 
           {user && (
 

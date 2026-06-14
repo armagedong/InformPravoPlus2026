@@ -15,6 +15,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { UseGuards } from '@nestjs/common';
 import { DistributionsService } from './distributions.service';
 import { BulkCreateDistributionsDto } from './dto/bulk-create-distributions.dto';
+import { CreateDistributionDto } from './dto/create-distribution.dto';
 import { UpdateDistributionDto } from './dto/update-distribution.dto';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -28,6 +29,12 @@ export class DistributionsController {
     return this.dists.listAll();
   }
 
+  @Post()
+  @Roles(UserRole.ADMIN)
+  create(@Body() dto: CreateDistributionDto) {
+    return this.dists.create(dto);
+  }
+
   @Post('bulk')
   @Roles(UserRole.ADMIN)
   bulkCreate(@Body() dto: BulkCreateDistributionsDto) {
@@ -38,7 +45,6 @@ export class DistributionsController {
   @Roles(UserRole.ADMIN)
   update(@Param('id') id: string, @Body() dto: UpdateDistributionDto) {
     return this.dists.update(id, {
-      ...(dto.code !== undefined ? { code: BigInt(dto.code) } : {}),
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
     });
   }

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Card,
+  Button,
   Col,
   Row,
   Segmented,
@@ -10,13 +10,17 @@ import {
   Tag,
   Typography,
   message,
-  Button,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { Link } from 'react-router-dom';
-import { ReloadOutlined } from '@ant-design/icons';
+import {
+  AppstoreOutlined,
+  DatabaseOutlined,
+  ReloadOutlined,
+  TeamOutlined,
+} from '@ant-design/icons';
 import { api } from '../../api/client';
 import { PageCard } from '../../components/ui/PageCard';
 import type { DistributionStatusRow } from '../../api/types';
@@ -30,28 +34,26 @@ function formatRemaining(endAt: string): string {
   const d = dayjs.duration(diffMs);
   const days = Math.floor(d.asDays());
   const hours = d.hours();
-  const minutes = d.minutes();
   if (days > 0) return `${days} д. ${hours} ч.`;
-  if (hours > 0) return `${hours} ч. ${minutes} мин.`;
-  return `${minutes} мин.`;
+  if (hours > 0) return `${hours} ч. ${d.minutes()} мин.`;
+  return `${d.minutes()} мин.`;
 }
 
 export function AdminDashboardPage() {
   const [rows, setRows] = useState<DistributionStatusRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState<'ALL' | 'MAIN' | 'ADDON'>('ALL');
+  const [view, setView] = useState<'ALL' | 'BUSY'>('BUSY');
 
   const load = async () => {
     setLoading(true);
     try {
       const { data } = await api.get<DistributionStatusRow[]>('/distributions/status', {
-        params: {
-          type: type === 'ALL' ? undefined : type,
-        },
+        params: { type: type === 'ALL' ? undefined : type },
       });
       setRows(data);
     } catch {
-      message.error('Не удалось загрузить занятые дистрибутивы');
+      message.error('Не удалось загрузить данные');
     } finally {
       setLoading(false);
     }
@@ -61,39 +63,43 @@ export function AdminDashboardPage() {
     void load();
   }, [type]);
 
-  const occupiedCount = rows.filter((r) => Boolean(r.booking)).length;
+  const occupiedCount = rows.filter((r) => r.booking).length;
   const totalCount = rows.length;
   const freeCount = totalCount - occupiedCount;
 
+  const tableRows = useMemo(
+    () => (view === 'BUSY' ? rows.filter((r) => r.booking) : rows),
+    [rows, view],
+  );
+
   const columns: ColumnsType<DistributionStatusRow> = [
     {
-      title: '№',
+      title: 'DIN',
       key: 'code',
+      width: 120,
       render: (_, r) => (
-        <Space>
-          <Tag color={r.booking ? 'red' : 'green'}>
-            {r.booking ? 'Занят' : 'Свободен'}
-          </Tag>
-          <Typography.Text strong>№{r.distribution.code}</Typography.Text>
-        </Space>
+        <Typography.Text strong>{r.distribution.code}</Typography.Text>
+      ),
+    },
+    {
+      title: 'Статус',
+      key: 'status',
+      width: 110,
+      render: (_, r) => (
+        <Tag color={r.booking ? 'red' : 'green'}>
+          {r.booking ? 'Занят' : 'Свободен'}
+        </Tag>
       ),
     },
     {
       title: 'Тип',
       key: 'type',
+      width: 100,
       render: (_, r) => (
         <Tag color={r.distribution.type === 'MAIN' ? 'blue' : 'purple'}>
           {r.distribution.type === 'MAIN' ? 'Основной' : 'Доп'}
         </Tag>
       ),
-    },
-    {
-      title: 'Система',
-      key: 'system',
-      render: (_, r) =>
-        r.distribution.systemKind
-          ? `${r.distribution.systemKind} / ${r.distribution.classification}`
-          : '—',
     },
     {
       title: 'Организация',
@@ -103,15 +109,17 @@ export function AdminDashboardPage() {
     {
       title: 'Освободится',
       key: 'endAt',
+      width: 180,
       render: (_, r) => {
         const v = r.booking?.endAt;
         if (!v) return '—';
         return (
-          <Typography.Text>
-            {dayjs(v).format('DD.MM.YYYY HH:mm')} (
-            <Typography.Text type="secondary">{formatRemaining(v)}</Typography.Text>
-            )
-          </Typography.Text>
+          <Space direction="vertical" size={0}>
+            <Typography.Text>{dayjs(v).format('DD.MM.YYYY HH:mm')}</Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {formatRemaining(v)}
+            </Typography.Text>
+          </Space>
         );
       },
     },
@@ -120,71 +128,51 @@ export function AdminDashboardPage() {
   return (
     <>
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={8}>
-          <Card className="stat-card">
-            <Space direction="vertical" size="small" style={{ width: '100%' }}>
-              <Statistic title="Всего" value={totalCount} />
-              <Row gutter={[12, 12]}>
-                <Col span={12}>
-                  <Statistic title="Свободно" value={freeCount} />
-                </Col>
-                <Col span={12}>
-                  <Statistic title="Занято" value={occupiedCount} />
-                </Col>
-              </Row>
-            </Space>
-          </Card>
+        <Col xs={8} md={6}>
+          <PageCard className="stat-card" loading={loading}>
+            <Statistic title="Всего DIN" value={totalCount} />
+          </PageCard>
         </Col>
-        <Col xs={24} lg={16}>
-          <PageCard
-            title="Инструменты администратора"
-            extra={
-              <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-                Обновить
+        <Col xs={8} md={6}>
+          <PageCard className="stat-card" loading={loading}>
+            <Statistic title="Свободно" value={freeCount} valueStyle={{ color: '#059669' }} />
+          </PageCard>
+        </Col>
+        <Col xs={8} md={6}>
+          <PageCard className="stat-card" loading={loading}>
+            <Statistic title="Занято" value={occupiedCount} valueStyle={{ color: '#dc2626' }} />
+          </PageCard>
+        </Col>
+        <Col xs={24} md={6}>
+          <PageCard loading={loading}>
+            <Space direction="vertical" style={{ width: '100%' }} size={8}>
+              <Button block icon={<TeamOutlined />}>
+                <Link to="/admin/users">Пользователи</Link>
               </Button>
-            }
-          >
-            <Row gutter={[12, 12]}>
-              <Col xs={24} md={12}>
-                <Card size="small" title="Пользователи">
-                  <Typography.Paragraph style={{ marginTop: 0 }}>
-                    Создание пользователей и назначение ролей.
-                  </Typography.Paragraph>
-                  <Button type="primary">
-                    <Link to="/admin/users">Открыть</Link>
-                  </Button>
-                </Card>
-              </Col>
-              <Col xs={24} md={12}>
-                <Card size="small" title="Дистрибутивы (квота)">
-                  <Typography.Paragraph style={{ marginTop: 0 }}>
-                    Увеличение квоты дистрибутивов и управление списком.
-                  </Typography.Paragraph>
-                  <Button type="primary">
-                    <Link to="/admin/distributions">Открыть</Link>
-                  </Button>
-                </Card>
-              </Col>
-              <Col xs={24} md={12}>
-                <Card size="small" title="Допы (справочник)">
-                  <Typography.Paragraph style={{ marginTop: 0 }}>
-                    Управление списком допов.
-                  </Typography.Paragraph>
-                  <Button type="primary">
-                    <Link to="/admin/addons">Открыть</Link>
-                  </Button>
-                </Card>
-              </Col>
-            </Row>
+              <Button block icon={<DatabaseOutlined />}>
+                <Link to="/admin/distributions">Дистрибутивы</Link>
+              </Button>
+              <Button block icon={<AppstoreOutlined />}>
+                <Link to="/admin/addons">Допы</Link>
+              </Button>
+            </Space>
           </PageCard>
         </Col>
       </Row>
 
       <PageCard
         style={{ marginTop: 16 }}
-        title={
-          <Space align="center" style={{ width: '100%', justifyContent: 'space-between' }}>
-            <span>Дистрибутивы (наглядно)</span>
+        title="Дистрибутивы"
+        extra={
+          <Space wrap>
+            <Segmented
+              value={view}
+              onChange={(v) => setView(v as 'ALL' | 'BUSY')}
+              options={[
+                { label: 'Занятые', value: 'BUSY' },
+                { label: 'Все', value: 'ALL' },
+              ]}
+            />
             <Segmented
               value={type}
               onChange={(v) => setType(v as 'ALL' | 'MAIN' | 'ADDON')}
@@ -194,6 +182,9 @@ export function AdminDashboardPage() {
                 { label: 'Допы', value: 'ADDON' },
               ]}
             />
+            <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+              Обновить
+            </Button>
           </Space>
         }
       >
@@ -201,11 +192,16 @@ export function AdminDashboardPage() {
           rowKey={(r) => r.distribution.id}
           loading={loading}
           columns={columns}
-          dataSource={rows}
-          pagination={false}
+          dataSource={tableRows}
+          pagination={{ pageSize: 15, hideOnSinglePage: true }}
+          locale={{
+            emptyText:
+              view === 'BUSY'
+                ? 'Сейчас все дистрибутивы свободны'
+                : 'Нет дистрибутивов',
+          }}
         />
       </PageCard>
     </>
   );
 }
-

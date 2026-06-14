@@ -21,6 +21,7 @@ const roles_guard_1 = require("../auth/roles.guard");
 const common_2 = require("@nestjs/common");
 const distributions_service_1 = require("./distributions.service");
 const bulk_create_distributions_dto_1 = require("./dto/bulk-create-distributions.dto");
+const create_distribution_dto_1 = require("./dto/create-distribution.dto");
 const update_distribution_dto_1 = require("./dto/update-distribution.dto");
 let DistributionsController = class DistributionsController {
     dists;
@@ -30,12 +31,14 @@ let DistributionsController = class DistributionsController {
     listAll() {
         return this.dists.listAll();
     }
+    create(dto) {
+        return this.dists.create(dto);
+    }
     bulkCreate(dto) {
         return this.dists.bulkCreate(dto);
     }
     update(id, dto) {
         return this.dists.update(id, {
-            ...(dto.code !== undefined ? { code: BigInt(dto.code) } : {}),
             ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
         });
     }
@@ -64,6 +67,14 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], DistributionsController.prototype, "listAll", null);
+__decorate([
+    (0, common_1.Post)(),
+    (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [create_distribution_dto_1.CreateDistributionDto]),
+    __metadata("design:returntype", void 0)
+], DistributionsController.prototype, "create", null);
 __decorate([
     (0, common_1.Post)('bulk'),
     (0, roles_decorator_1.Roles)(client_1.UserRole.ADMIN),

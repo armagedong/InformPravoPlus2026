@@ -28,6 +28,32 @@ export class DistributionsService {
     return rows.map(distToJson);
   }
 
+  async create(input: {
+    code: string;
+    type: DistributionType;
+    isActive?: boolean;
+  }) {
+    const code = BigInt(input.code);
+    try {
+      const row = await this.prisma.distribution.create({
+        data: {
+          code,
+          type: input.type,
+          isActive: input.isActive ?? true,
+        },
+      });
+      return distToJson(row);
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new BadRequestException('Distribution with this number already exists');
+      }
+      throw e;
+    }
+  }
+
   async bulkCreate(input: {
     fromCode: string;
     toCode: string;

@@ -17,9 +17,9 @@ class CreateRequestDto {
     federalRegNumber;
     clientEmail;
     installDate;
+    mainSystemCode;
     systemKind;
     systemClassification;
-    mainSystemCode;
     addonSystemCodes;
     comment;
     addonIds;
@@ -44,19 +44,20 @@ __decorate([
     __metadata("design:type", String)
 ], CreateRequestDto.prototype, "installDate", void 0);
 __decorate([
-    (0, class_validator_1.IsEnum)(client_1.SystemKind),
-    __metadata("design:type", String)
-], CreateRequestDto.prototype, "systemKind", void 0);
-__decorate([
-    (0, class_validator_1.IsEnum)(client_1.SystemClassification),
-    __metadata("design:type", String)
-], CreateRequestDto.prototype, "systemClassification", void 0);
-__decorate([
-    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.MaxLength)(32),
     __metadata("design:type", String)
 ], CreateRequestDto.prototype, "mainSystemCode", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEnum)(client_1.SystemKind),
+    __metadata("design:type", String)
+], CreateRequestDto.prototype, "systemKind", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEnum)(client_1.SystemClassification),
+    __metadata("design:type", String)
+], CreateRequestDto.prototype, "systemClassification", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsArray)(),

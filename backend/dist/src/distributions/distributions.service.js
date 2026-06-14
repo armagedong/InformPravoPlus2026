@@ -28,6 +28,26 @@ let DistributionsService = class DistributionsService {
         });
         return rows.map(distToJson);
     }
+    async create(input) {
+        const code = BigInt(input.code);
+        try {
+            const row = await this.prisma.distribution.create({
+                data: {
+                    code,
+                    type: input.type,
+                    isActive: input.isActive ?? true,
+                },
+            });
+            return distToJson(row);
+        }
+        catch (e) {
+            if (e instanceof client_1.Prisma.PrismaClientKnownRequestError &&
+                e.code === 'P2002') {
+                throw new common_1.BadRequestException('Distribution with this number already exists');
+            }
+            throw e;
+        }
+    }
     async bulkCreate(input) {
         const fromCode = BigInt(input.fromCode);
         const toCode = BigInt(input.toCode);

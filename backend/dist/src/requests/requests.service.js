@@ -72,23 +72,23 @@ let RequestsService = class RequestsService {
             ? client_1.RequestStatus.SCHEDULED
             : client_1.RequestStatus.NEW;
         const mainSystemCode = dto.mainSystemCode?.trim();
+        if (!mainSystemCode) {
+            throw new common_1.BadRequestException('mainSystemCode is required');
+        }
         const addonSystemCodes = (dto.addonSystemCodes ?? [])
             .map((c) => c.trim())
             .filter(Boolean);
-        let resolvedKind = dto.systemKind;
-        let resolvedClassification = dto.systemClassification;
-        if (mainSystemCode) {
-            const mainSystem = await this.prisma.mainSystem.findUnique({
-                where: { code: mainSystemCode },
-            });
-            if (!mainSystem || !mainSystem.isActive) {
-                throw new common_1.BadRequestException('Unknown or inactive mainSystemCode');
-            }
-            if (mainSystem.systemKind)
-                resolvedKind = mainSystem.systemKind;
-            if (mainSystem.classification)
-                resolvedClassification = mainSystem.classification;
+        const mainSystem = await this.prisma.mainSystem.findUnique({
+            where: { code: mainSystemCode },
+        });
+        if (!mainSystem || !mainSystem.isActive) {
+            throw new common_1.BadRequestException('Unknown or inactive mainSystemCode');
         }
+        if (!mainSystem.systemKind || !mainSystem.classification) {
+            throw new common_1.BadRequestException('Main system has no systemKind/classification configured');
+        }
+        const resolvedKind = mainSystem.systemKind;
+        const resolvedClassification = mainSystem.classification;
         const data = {
             manager: { connect: { id: manager.id } },
             orgName: dto.orgName,
@@ -97,7 +97,7 @@ let RequestsService = class RequestsService {
             installDate,
             systemKind: resolvedKind,
             systemClassification: resolvedClassification,
-            mainSystemCode: mainSystemCode ?? undefined,
+            mainSystemCode,
             addonSystemCodes,
             status,
             comment: dto.comment,

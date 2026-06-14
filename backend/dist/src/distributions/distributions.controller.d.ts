@@ -1,6 +1,7 @@
 import { DistributionType } from '@prisma/client';
 import { DistributionsService } from './distributions.service';
 import { BulkCreateDistributionsDto } from './dto/bulk-create-distributions.dto';
+import { CreateDistributionDto } from './dto/create-distribution.dto';
 import { UpdateDistributionDto } from './dto/update-distribution.dto';
 export declare class DistributionsController {
     private readonly dists;
@@ -18,6 +19,19 @@ export declare class DistributionsController {
     }, "code"> & {
         code: number;
     })[]>;
+    create(dto: CreateDistributionDto): Promise<Omit<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        code: bigint;
+        type: import("@prisma/client").$Enums.DistributionType;
+        addonGroupId: string | null;
+        systemKind: import("@prisma/client").$Enums.SystemKind | null;
+        classification: import("@prisma/client").$Enums.SystemClassification | null;
+    }, "code"> & {
+        code: number;
+    }>;
     bulkCreate(dto: BulkCreateDistributionsDto): Promise<{
         created: number;
     }>;

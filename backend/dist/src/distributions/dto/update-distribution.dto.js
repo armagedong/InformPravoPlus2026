@@ -12,16 +12,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.UpdateDistributionDto = void 0;
 const class_validator_1 = require("class-validator");
 class UpdateDistributionDto {
-    code;
     isActive;
 }
 exports.UpdateDistributionDto = UpdateDistributionDto;
-__decorate([
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    (0, class_validator_1.Matches)(/^\d+$/),
-    __metadata("design:type", String)
-], UpdateDistributionDto.prototype, "code", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsBoolean)(),

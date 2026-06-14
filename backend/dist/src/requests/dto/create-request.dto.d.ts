@@ -4,9 +4,9 @@ export declare class CreateRequestDto {
     federalRegNumber: string;
     clientEmail: string;
     installDate: string;
-    systemKind: SystemKind;
-    systemClassification: SystemClassification;
-    mainSystemCode?: string;
+    mainSystemCode: string;
+    systemKind?: SystemKind;
+    systemClassification?: SystemClassification;
     addonSystemCodes?: string[];
     comment?: string;
     addonIds?: string[];
